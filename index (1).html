@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>명당온도 — 오행 × 입지 매칭</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Jua&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#1a1612;--gold:#b45309;--gold2:#d97706;--gold3:#fef3c7;--s2:#f4f0ed;--s3:#e8e0db;--s5:#faf8f6;--fire:#e85d04;--water:#1565c0;}
+html,body{height:100%;background:#e8e0db}
+body{font-family:'Jua',sans-serif;font-size:13px;color:var(--ink);display:flex;justify-content:center}
+#app{background:var(--s5);width:100%;max-width:390px;min-height:100vh;position:relative}
+.screen{display:none;flex-direction:column}.screen.on{display:flex}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:13px 18px 10px;background:var(--s5);border-bottom:0.5px solid var(--s3);position:sticky;top:0;z-index:10}
+.nav-kr{font-size:15px;font-weight:700;color:var(--ink);font-family:'Nanum Myeongjo',serif}
+.badge{font-size:9px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--gold3);border:1px solid #fde68a;color:var(--gold)}
+.badge-s{font-size:9px;font-weight:600;padding:4px 10px;border-radius:99px;background:#f1f0ee;border:1px solid var(--s3);color:#6b5f57}
+.back{background:none;border:none;color:#a09288;font-size:11px;cursor:pointer;font-family:'Jua',sans-serif}
+.hero{background:var(--ink);padding:20px 18px 26px;position:relative;overflow:hidden}
+.hero-deco{position:absolute;border-radius:50%;border:1px solid rgba(180,83,9,.18);pointer-events:none}
+.eyebrow{font-size:9px;color:var(--gold2);letter-spacing:3px;text-transform:uppercase;margin-bottom:12px}
+.hero-title{font-size:22px;font-weight:800;color:#fff;line-height:1.3;margin-bottom:10px;font-family:'Nanum Myeongjo',serif}
+.hero-title em{color:var(--gold2);font-style:normal}
+.hero-rule{width:24px;height:1px;background:rgba(255,255,255,.18);margin:12px 0}
+.hero-copy{font-size:11px;color:rgba(255,255,255,.45);line-height:1.8;margin-bottom:16px}
+.hero-copy strong{color:rgba(255,255,255,.75);font-weight:400}
+.bubble-row{display:flex;gap:9px;align-items:flex-start;margin-bottom:10px}
+.bubble-row.rev{flex-direction:row-reverse}
+.av{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.av-oni{background:linear-gradient(135deg,#ff6b35,#f48c06)}
+.av-doi{background:linear-gradient(135deg,#42a5f5,#1565c0)}
+.bubble{border-radius:14px 14px 14px 4px;padding:10px 13px;flex:1;font-size:11px;line-height:1.75}
+.bubble.rev{border-radius:14px 14px 4px 14px}
+.bubble-oni{background:#fff8f0;border:1.5px solid #ffccbc}
+.bubble-doi{background:#f0f7ff;border:1.5px solid #bbdefb}
+.bubble-lbl{font-size:8px;font-weight:700;letter-spacing:1px;margin-bottom:3px}
+.lbl-oni{color:var(--fire)}.lbl-doi{color:var(--water)}
+.body{padding:14px 18px;display:flex;flex-direction:column;gap:10px;flex:1}
+.card{background:#fff;border:1px solid var(--s3);border-radius:16px;padding:14px}
+.sec-lbl{font-size:9px;font-weight:600;color:#a09288;letter-spacing:2.5px;text-transform:uppercase;margin-bottom:10px}
+.date-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:7px}
+.date-field{display:flex;flex-direction:column;gap:4px}
+.date-field-lbl{font-size:9px;color:#a09288;text-align:center}
+.sel-wrap{position:relative}
+.sel-wrap::after{content:'▾';position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:10px;color:var(--gold);pointer-events:none}
+.date-sel{width:100%;appearance:none;background:var(--s5);border:1.5px solid var(--s3);border-radius:9px;padding:10px 22px 10px 10px;font-size:14px;font-weight:700;color:var(--ink);font-family:'Jua',sans-serif;cursor:pointer;text-align:center;min-height:44px;outline:none}
+.date-sel.filled{border-color:var(--gold);background:#fef9ee}
+.date-summary{display:flex;justify-content:space-between;align-items:center;background:var(--s5);border:1px solid var(--s3);border-radius:9px;padding:9px 12px;margin-top:8px}
+.date-summary-lbl{font-size:10px;color:#a09288}
+.date-summary-val{font-size:13px;font-weight:700;color:var(--ink)}
+.picker-wrap{position:relative;height:148px;overflow:hidden;border-radius:9px;background:var(--s5);border:1px solid var(--s3)}
+.picker-fade-t{position:absolute;top:0;left:0;right:0;height:50px;background:linear-gradient(to bottom,var(--s5),transparent);pointer-events:none;z-index:2}
+.picker-fade-b{position:absolute;bottom:0;left:0;right:0;height:50px;background:linear-gradient(to top,var(--s5),transparent);pointer-events:none;z-index:2}
+.picker-sel{position:absolute;top:50%;left:4px;right:4px;height:38px;margin-top:-19px;border-top:1px solid var(--gold);border-bottom:1px solid var(--gold);pointer-events:none;z-index:3;border-radius:6px}
+.picker-scroll{height:100%;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none}
+.picker-scroll::-webkit-scrollbar{display:none}
+.picker-sp{height:55px;pointer-events:none}
+.picker-item{height:38px;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;font-size:12px;color:#c9bdb6;cursor:pointer;user-select:none}
+.picker-item.on{color:var(--ink);font-weight:700;font-size:14px}
+.picker-disp{text-align:center;margin-top:6px;font-size:10px;color:var(--gold);font-weight:600}
+.gender-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gender-btn{position:relative;padding:14px 10px;border-radius:12px;border:2px solid var(--s3);background:var(--s5);cursor:pointer;font-family:'Jua',sans-serif;text-align:center;transition:all .2s;font-size:13px;font-weight:700;color:#a09288}
+.gender-btn.active{border-color:var(--ink);background:var(--ink);color:#fef3c7}
+.gender-symbol{font-size:22px;margin-bottom:4px}
+.gender-dot{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--gold2)}
+.cta{width:100%;background:var(--ink);color:#fef3c7;border:none;border-radius:14px;padding:15px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Jua',sans-serif;margin-top:4px}
+.cta-note{text-align:center;font-size:10px;color:#a09288;margin-top:6px}
+.result-hero{background:var(--ink);padding:14px 18px 22px;position:relative;overflow:hidden}
+.r-serial{font-size:9px;color:rgba(255,255,255,.22);letter-spacing:3px;margin-bottom:4px}
+.r-ttl{font-size:10px;color:var(--gold2);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px}
+.r-big{font-size:20px;font-weight:700;color:#fff;line-height:1.35;margin-bottom:10px;font-family:'Nanum Myeongjo',serif}
+.r-qbox{border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 13px;background:rgba(255,255,255,.04)}
+.r-qlbl{font-size:9px;color:rgba(255,255,255,.28);margin-bottom:3px}
+.r-qtxt{font-size:11px;color:rgba(255,255,255,.82);font-style:italic;line-height:1.7}
+.therm-row{display:flex;align-items:center;gap:12px}
+.therm-n{font-size:30px;font-weight:700;letter-spacing:-1px;line-height:1;font-family:'Nanum Myeongjo',serif}
+.therm-bg{flex:1;background:var(--s3);border-radius:99px;height:7px;overflow:hidden}
+.therm-fill{height:7px;border-radius:99px;background:linear-gradient(90deg,#3b82f6,#d97706,#ef4444);transition:width 1.2s ease}
+.oh-tags{display:flex;gap:5px;flex-wrap:wrap}
+.oh-tag{font-size:9px;font-weight:700;padding:3px 8px;border-radius:6px}
+.tag-strong{background:var(--gold3);color:#92400e}
+.tag-weak{background:#dbeafe;color:#1e40af}
+.score-row{margin-bottom:9px}.score-row:last-child{margin-bottom:0}
+.score-top{display:flex;justify-content:space-between;margin-bottom:3px;font-size:11px}
+.score-bar-bg{background:var(--s3);border-radius:99px;height:5px;overflow:hidden}
+.score-bar{height:5px;border-radius:99px;transition:width 1s ease}
+.saju-meta{display:flex;flex-direction:column;gap:7px;margin-bottom:13px}
+.saju-meta-row{display:flex;align-items:flex-start;gap:8px}
+.saju-meta-icon{font-size:13px;flex-shrink:0;margin-top:1px}
+.saju-meta-label{color:#a09288;font-size:9px;margin-bottom:2px}
+.saju-meta-val{color:var(--ink);font-weight:700;font-size:11px}
+.saju-meta-desc{color:#5a5047;font-size:10px;line-height:1.7}
+.saju-summary-box{background:linear-gradient(135deg,#1a1612,#2d2520);border-radius:11px;padding:13px 14px;margin-bottom:13px}
+.saju-summary-lbl{font-size:8px;color:rgba(255,255,255,.3);letter-spacing:2px;margin-bottom:5px}
+.saju-summary-txt{font-size:12px;color:rgba(255,255,255,.9);line-height:1.8;font-weight:600}
+.saju-traits-ttl{font-size:9px;color:#a09288;letter-spacing:2px;text-transform:uppercase;margin-bottom:9px}
+.saju-trait{display:flex;align-items:flex-start;gap:8px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed var(--s3)}
+.saju-trait:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
+.saju-trait-icon{font-size:14px;flex-shrink:0;margin-top:1px}
+.saju-trait-name{font-size:11px;font-weight:700;color:var(--ink);margin-bottom:3px}
+.saju-trait-desc{font-size:10px;color:#5a5047;line-height:1.75}
+.region-match-box{background:var(--s5);border:1px solid var(--s3);border-radius:11px;padding:13px 14px;margin-bottom:10px}
+.region-match-ttl{font-size:9px;color:#a09288;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+.region-match-tag{display:inline-flex;align-items:center;gap:5px;background:var(--gold3);border:1px solid #fde68a;border-radius:99px;padding:4px 10px;font-size:10px;font-weight:700;color:var(--gold);margin-bottom:8px}
+.region-match-row{display:flex;align-items:flex-start;gap:7px;margin-bottom:7px;font-size:10px;color:#3d3530;line-height:1.7}
+.region-match-icon{flex-shrink:0;font-size:12px}
+.region-match-bad{background:#fff0f0;border:1px solid #fecaca;border-radius:9px;padding:9px 12px;margin-top:8px;font-size:10px;color:#991b1b;line-height:1.7}
+.region-list{display:flex;flex-direction:column;gap:8px}
+.rc{background:#fff;border:1px solid var(--s3);border-radius:14px;overflow:hidden}
+.rc.top{border-color:var(--ink)}
+.rc-head{display:flex;cursor:pointer;user-select:none}
+.rc-rank{width:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 0;flex-shrink:0;background:var(--s5);border-right:1px solid var(--s3)}
+.top .rc-rank{background:var(--ink);border-color:var(--ink)}
+.rc-rn{font-size:17px;font-weight:700;color:var(--ink);line-height:1;font-family:'Nanum Myeongjo',serif}
+.top .rc-rn{color:var(--gold2)}
+.rc-rl{font-size:8px;color:#a09288;margin-top:2px}
+.top .rc-rl{color:rgba(255,255,255,.4)}
+.rc-body{flex:1;padding:11px 13px}
+.rc-nm{font-size:13px;font-weight:700;font-family:'Nanum Myeongjo',serif}
+.rc-area{font-size:9px;color:#a09288;margin-left:3px}
+.rc-tag{font-size:9px;color:var(--gold);font-weight:600;margin-top:2px}
+.rc-pills{display:flex;gap:3px;flex-wrap:wrap;margin-top:4px}
+.rc-toggle{width:32px;display:flex;align-items:center;justify-content:center;color:#c9bdb6;font-size:12px;flex-shrink:0}
+.rc-detail{display:none;border-top:1px solid var(--s3)}
+.rc-detail.open{display:block}
+.rc-detail-inner{padding:14px 16px 16px}
+.ds-lbl{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.ds-lbl::after{content:'';flex:1;height:0.5px;background:var(--s3)}
+.ds-oni{color:var(--fire)}.ds-doi{color:var(--water)}.ds-gold{color:var(--gold)}
+.d-txt{font-size:11px;color:#2d2d2d;line-height:2;margin-bottom:10px}
+.d-txt strong{font-weight:700;color:var(--ink)}
+.d-box{background:var(--s5);border-radius:8px;padding:10px 13px;margin-bottom:13px;border-left:3px solid var(--gold2)}
+.d-box p{font-size:10px;color:#3d3530;line-height:1.9}
+.city-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px;margin-bottom:13px}
+.city-stat{background:#fff;border:1px solid var(--s3);border-radius:7px;padding:7px 8px;text-align:center}
+.city-stat-v{font-size:14px;font-weight:700;color:var(--ink);font-family:'Nanum Myeongjo',serif}
+.city-stat-l{font-size:8px;color:#a09288;margin-top:1px}
+.rc-locked{background:#fff;border:1px solid var(--s3);border-radius:14px;overflow:hidden}
+.rc-locked-inner{display:flex;align-items:center}
+.rc-locked-rank{width:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 0;background:var(--s5);border-right:1px solid var(--s3);flex-shrink:0}
+.rc-locked-rn{font-size:17px;font-weight:700;color:#c9bdb6;line-height:1;font-family:'Nanum Myeongjo',serif}
+.rc-locked-rl{font-size:8px;color:#c9bdb6;margin-top:2px}
+.rc-locked-body{flex:1;padding:16px 14px;display:flex;align-items:center;justify-content:space-between}
+.rc-locked-txt{font-size:11px;color:#a09288;line-height:1.7}
+.rc-locked-btn{background:var(--ink);color:#fef3c7;border:none;border-radius:99px;padding:7px 14px;font-size:9px;font-weight:700;cursor:pointer;font-family:'Jua',sans-serif;white-space:nowrap;margin-left:10px;flex-shrink:0}
+.advice-card{background:var(--ink);border-radius:14px;padding:18px}
+.advice-hd{display:flex;align-items:center;gap:7px;margin-bottom:13px}
+.advice-lbl{font-size:9px;color:var(--gold2);letter-spacing:2px;text-transform:uppercase;font-weight:600}
+.advice-section{margin-bottom:16px}
+.advice-section:last-child{margin-bottom:0}
+.advice-section-ttl{font-size:9px;color:rgba(255,255,255,.35);letter-spacing:2px;text-transform:uppercase;margin-bottom:7px;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:5px}
+.advice-section-body{font-size:11px;color:rgba(255,255,255,.85);line-height:2.1}
+.advice-section-body strong{color:var(--gold2)}
+.advice-gaeun{background:rgba(180,83,9,.12);border:1px solid rgba(180,83,9,.25);border-radius:9px;padding:11px 13px;margin-top:9px}
+.advice-gaeun-ttl{font-size:8px;color:var(--gold2);letter-spacing:1px;font-weight:700;margin-bottom:6px}
+.advice-gaeun-row{display:flex;align-items:flex-start;gap:7px;font-size:10px;color:rgba(255,255,255,.8);line-height:1.75;margin-bottom:5px}
+.advice-gaeun-row:last-child{margin-bottom:0}
+.share-btns-simple{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.share-btn-s{border:none;border-radius:12px;padding:13px 10px;font-size:11px;font-weight:700;cursor:pointer;font-family:'Jua',sans-serif;display:flex;align-items:center;justify-content:center;gap:6px}
+.sh-k{background:#fee500;color:#1c1917}
+.sh-l{background:var(--ink);color:var(--gold3);border:1px solid rgba(255,255,255,.15)}
+.pay-card{background:linear-gradient(135deg,#1a1612,#2d2520);border-radius:14px;padding:16px;border:1px solid rgba(180,83,9,.2)}
+.pay-bubble{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:12px 12px 12px 4px;padding:10px 12px;flex:1}
+.pay-bubble-lbl{font-size:8px;font-weight:700;color:#f48c06;letter-spacing:1px;margin-bottom:3px}
+.pay-bubble-txt{font-size:11px;color:rgba(255,255,255,.9);line-height:1.75}
+.pay-bubble-txt strong{color:var(--gold2)}
+.pay-benefits{display:flex;flex-direction:column;gap:5px;margin:12px 0}
+.pay-b{display:flex;align-items:center;gap:7px;font-size:10px;color:rgba(255,255,255,.7)}
+.pay-price{text-align:center;padding:10px 0;border-top:1px solid rgba(255,255,255,.08);border-bottom:1px solid rgba(255,255,255,.08);margin:12px 0}
+.pay-price-num{font-size:30px;font-weight:700;color:#fff;letter-spacing:-1px;font-family:'Nanum Myeongjo',serif}
+.pay-price-won{font-size:14px;color:rgba(255,255,255,.5)}
+.pay-price-note{font-size:9px;color:rgba(255,255,255,.3);margin-top:4px}
+.pay-btn-k{width:100%;background:#fee500;color:#1c1917;border:none;border-radius:10px;padding:13px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Jua',sans-serif;margin-bottom:6px}
+.pay-btn-n{width:100%;background:#03c75a;color:#fff;border:none;border-radius:10px;padding:13px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Jua',sans-serif}
+.pay-fine{font-size:8px;color:rgba(255,255,255,.22);text-align:center;margin-top:8px}
+.restart{background:none;border:none;color:#a09288;font-size:10px;cursor:pointer;font-family:'Jua',sans-serif;text-decoration:underline;text-underline-offset:3px;display:block;width:100%;text-align:center;padding:4px 0 8px}
+.spin-pg{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:500px;gap:12px}
+.spin-pg.on{display:flex}
+.spin-ring-wrap{position:relative;width:56px;height:56px;display:flex;align-items:center;justify-content:center}
+.spin-ring{position:absolute;inset:0;border-radius:50%;border:2.5px solid var(--s3);border-top-color:var(--gold);border-bottom-color:#42a5f5;animation:sp 1.2s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- S1 입력 -->
+<div class="screen on" id="s1">
+  <div class="nav">
+    <div><div style="font-size:8px;color:#a09288;letter-spacing:3px">Myung-Dang ON:DO</div><div class="nav-kr">명당온도</div></div>
+    <div class="badge">무료 진단</div>
+  </div>
+  <div class="hero">
+    <div class="hero-deco" style="top:-50px;right:-50px;width:160px;height:160px"></div>
+    <div class="hero-deco" style="top:-25px;right:-25px;width:100px;height:100px"></div>
+    <div class="eyebrow">오행 × 입지</div>
+    <div class="hero-title">열심히 살 사주네요,<br><em>'잘' 살 동네만</em><br>찾으면 완벽합니다.</div>
+    <div class="hero-rule"></div>
+    <div class="hero-copy"><strong>열심히 사는 건 당신의 몫이지만,</strong><br>잘 사는 건 땅의 온도에 달려 있습니다.</div>
+    <div class="bubble-row">
+      <div class="av av-oni">🔥</div>
+      <div class="bubble bubble-oni"><div class="bubble-lbl lbl-oni">온이 (오행 온도 담당)</div>길게 말 안 할게요. 생년월일시만 주면 <strong>사주 온도 바로 팩폭</strong>합니다. 🧨</div>
+    </div>
+    <div class="bubble-row rev">
+      <div class="av av-doi">💧</div>
+      <div class="bubble bubble-doi rev"><div class="bubble-lbl lbl-doi">도이 (명당 데이터 담당)</div>감정 없이 <strong>데이터만</strong> 얘기해요. 15개 동네 오행 수치 분석해서 딱 맞는 곳 뽑아드릴게요. 📊</div>
+    </div>
+  </div>
+  <div class="body">
+    <div class="card">
+      <div class="sec-lbl">생년월일</div>
+      <div class="date-grid">
+        <div class="date-field"><div class="date-field-lbl">출생년도</div><div class="sel-wrap"><select class="date-sel filled" id="selYear" onchange="onDate()"></select></div></div>
+        <div class="date-field"><div class="date-field-lbl">월</div><div class="sel-wrap"><select class="date-sel filled" id="selMonth" onchange="onDate()"></select></div></div>
+        <div class="date-field"><div class="date-field-lbl">일</div><div class="sel-wrap"><select class="date-sel filled" id="selDay" onchange="onDate()"></select></div></div>
+      </div>
+      <div class="date-summary"><span class="date-summary-lbl">선택된 날짜</span><span class="date-summary-val" id="dateSummary">1992년 03월 21일</span></div>
+    </div>
+    <div class="card">
+      <div class="sec-lbl">출생 시간</div>
+      <div class="picker-wrap">
+        <div class="picker-fade-t"></div><div class="picker-fade-b"></div><div class="picker-sel"></div>
+        <div class="picker-scroll" id="timePicker"><div class="picker-sp"></div><div class="picker-sp"></div></div>
+      </div>
+      <div class="picker-disp" id="timeDisp">오시 (11~13시)</div>
+    </div>
+    <div class="card">
+      <div class="sec-lbl">성별</div>
+      <p style="font-size:10px;color:#a09288;margin-bottom:10px;line-height:1.6">대운 순행·역행 방향 계산에 사용됩니다</p>
+      <div class="gender-grid">
+        <button class="gender-btn" id="btn-male" onclick="setGender('male')"><div class="gender-symbol">♂</div><div>남 (男)</div></button>
+        <button class="gender-btn active" id="btn-female" onclick="setGender('female')"><div class="gender-symbol">♀</div><div>여 (女)</div><div class="gender-dot"></div></button>
+      </div>
+    </div>
+    <button class="cta" onclick="doAnalyze()">🔥 온이에게 오행 온도 진단받기</button>
+    <p class="cta-note">온이 + 도이가 함께 분석합니다 · 약 2초 소요</p>
+  </div>
+</div>
+
+<!-- 스피너 -->
+<div class="spin-pg" id="spin">
+  <div class="spin-ring-wrap"><div class="spin-ring"></div><span style="font-size:22px">🌡️</span></div>
+  <div style="display:flex;gap:8px"><div class="av av-oni" style="width:26px;height:26px;font-size:13px">🔥</div><div class="av av-doi" style="width:26px;height:26px;font-size:13px">💧</div></div>
+  <div style="font-size:12px;font-weight:600;color:var(--ink)">온이와 도이가 분석 중입니다</div>
+  <div style="font-size:10px;color:#a09288">잠깐만요...</div>
+</div>
+
+<!-- S2 결과 -->
+<div class="screen" id="s2">
+  <div class="nav">
+    <button class="back" onclick="show('s1')">← 다시 입력</button>
+    <div style="display:flex;gap:6px;align-items:center">
+      <div class="badge-s" id="genderBadge">여 (女)</div>
+      <div class="badge">진단 완료</div>
+    </div>
+  </div>
+  <div class="result-hero">
+    <div class="hero-deco" style="top:-40px;right:-40px;width:140px;height:140px"></div>
+    <div class="r-serial" id="rSerial">REPORT #0000</div>
+    <div class="r-ttl">명당온도 진단서</div>
+    <div class="r-big" id="rTitle">–</div>
+    <div class="r-qbox"><div class="r-qlbl">사주 한 줄 요약</div><div class="r-qtxt" id="rSummary">–</div></div>
+  </div>
+  <div class="body">
+    <div class="bubble-row">
+      <div class="av av-oni">🔥</div>
+      <div class="bubble bubble-oni"><div class="bubble-lbl lbl-oni">온이의 진단</div><div id="oniComment">–</div></div>
+    </div>
+    <div class="card">
+      <div class="sec-lbl">오행 온도계</div>
+      <div class="therm-row">
+        <div><div class="therm-n" id="thermVal" style="color:var(--fire)">–<span style="font-size:16px">℃</span></div><div style="font-size:9px;color:#a09288;margin-top:2px" id="thermLbl">오행 온도</div></div>
+        <div style="flex:1"><div class="therm-bg"><div class="therm-fill" id="thermFill" style="width:0%"></div></div><div style="display:flex;justify-content:space-between;margin-top:4px"><span style="font-size:8px;color:#a09288">🧊 냉동</span><span style="font-size:8px;color:#a09288">🔥 폭발</span></div></div>
+      </div>
+    </div>
+    <div class="card" id="ohCard">
+      <div class="sec-lbl">오행 분석</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span style="font-size:24px" id="tempEmoji">🌤️</span><div><div style="font-size:16px;font-weight:700;font-family:'Nanum Myeongjo',serif" id="tempTypeTxt">중간</div><div style="font-size:9px;color:#a09288;margin-top:1px">기운의 온도 상태</div></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div style="background:rgba(255,255,255,.55);border-radius:8px;padding:8px"><div style="font-size:9px;color:#a09288;margin-bottom:5px">강한 오행</div><div class="oh-tags" id="strongTags"></div></div>
+        <div style="background:rgba(255,255,255,.55);border-radius:8px;padding:8px"><div style="font-size:9px;color:#a09288;margin-bottom:5px">부족한 오행</div><div class="oh-tags" id="weakTags"></div></div>
+      </div>
+    </div>
+    <div class="bubble-row rev">
+      <div class="av av-doi">💧</div>
+      <div class="bubble bubble-doi rev"><div class="bubble-lbl lbl-doi">도이의 분석</div><div id="doiComment">–</div></div>
+    </div>
+    <div class="card">
+      <div class="sec-lbl">지표 분석</div>
+      <div class="score-row"><div class="score-top"><span>커리어 스코어</span><span id="sv1">0</span></div><div class="score-bar-bg"><div class="score-bar" id="sb1" style="width:0%;background:linear-gradient(90deg,#e85d04,#f48c06)"></div></div></div>
+      <div class="score-row"><div class="score-top"><span>재물 스코어</span><span id="sv2">0</span></div><div class="score-bar-bg"><div class="score-bar" id="sb2" style="width:0%;background:linear-gradient(90deg,#1565c0,#42a5f5)"></div></div></div>
+      <div class="score-row"><div class="score-top"><span>건강 스코어</span><span id="sv3">0</span></div><div class="score-bar-bg"><div class="score-bar" id="sb3" style="width:0%;background:#0f6e56"></div></div></div>
+    </div>
+    <div class="card" id="sajuCard">
+      <div class="sec-lbl">사주 성향 분석</div>
+      <div id="sajuCardContent">–</div>
+    </div>
+    <button class="cta" onclick="doRegions()">💧 도이의 명당 지도 보기 →</button>
+  </div>
+</div>
+
+<!-- S3 명당 -->
+<div class="screen" id="s3">
+  <div class="nav">
+    <button class="back" onclick="show('s2')">← 진단 결과로</button>
+    <div class="badge">명당 탐색</div>
+  </div>
+  <div class="result-hero">
+    <div class="hero-deco" style="top:-40px;right:-40px;width:140px;height:140px"></div>
+    <div class="r-serial">AREA REPORT</div>
+    <div class="r-ttl">도이의 명당 분석 리포트</div>
+    <div class="r-big" id="s3Head">–</div>
+    <div style="font-size:10px;color:rgba(255,255,255,.38);line-height:1.7;margin-top:6px" id="s3Sub"></div>
+  </div>
+  <div class="body">
+    <div class="bubble-row">
+      <div class="av av-doi">💧</div>
+      <div class="bubble bubble-doi"><div class="bubble-lbl lbl-doi">도이의 추천</div><div id="doiReco">–</div></div>
+    </div>
+    <div id="regionMatchBox"></div>
+    <div><div class="sec-lbl">명당 추천 TOP 5</div><div class="region-list" id="regionList"></div></div>
+    <div class="advice-card">
+      <div class="advice-hd"><div class="av av-oni" style="width:28px;height:28px;font-size:13px">🔥</div><span class="advice-lbl">온이의 비책</span></div>
+      <div id="adviceBody">–</div>
+    </div>
+    <div class="share-btns-simple">
+      <button class="share-btn-s sh-k" onclick="alert('카카오톡 공유 준비 중')">💛 카카오톡 공유하기</button>
+      <button class="share-btn-s sh-l" onclick="copyLink()">🔗 링크 복사</button>
+    </div>
+    <div class="pay-card">
+      <div style="display:flex;gap:8px;margin-bottom:12px;align-items:flex-start">
+        <div class="av av-oni" style="width:32px;height:32px;font-size:16px">🔥</div>
+        <div class="pay-bubble"><div class="pay-bubble-lbl">온이의 한마디</div><div class="pay-bubble-txt" id="payTxt">4·5순위에 <strong>진짜 핵심</strong>이 있어요. 990원으로 확인해보세요. 🔥</div></div>
+      </div>
+      <div class="pay-benefits">
+        <div class="pay-b"><span>🔓</span>4·5순위 명당 상세 분석 잠금 해제</div>
+        <div class="pay-b"><span>📅</span>10년 단위 대운 흐름 + 월별 타이밍</div>
+        <div class="pay-b"><span>🍚</span>오행별 음식·색깔·방향 처방</div>
+        <div class="pay-b"><span>🏠</span>이사 최적 타이밍 + 방향 가이드</div>
+      </div>
+      <div class="pay-price"><div><span class="pay-price-num">990</span><span class="pay-price-won">원</span></div><div class="pay-price-note">일회성 · 기간 무제한 · 커피 한 잔보다 싸다</div></div>
+      <button class="pay-btn-k" onclick="alert('카카오페이 준비 중')">💛 카카오페이로 잠금 해제</button>
+      <button class="pay-btn-n" onclick="alert('네이버페이 준비 중')">🟢 네이버페이로 잠금 해제</button>
+      <div class="pay-fine">결제 후 즉시 열람 · 환불 정책 안내</div>
+    </div>
+    <button class="restart" onclick="show('s1')">다른 정보로 다시 진단받기</button>
+  </div>
+</div>
+
+</div>
+<script>
+function copyLink(){navigator.clipboard.writeText(location.href).then(()=>alert('링크가 복사됐습니다!'));}
+const CG_OH=['목','화','화','화','토','토','금','금','수','수'];
+const JJ_OH=['수','토','목','목','토','화','화','토','금','금','토','수'];
+const CG_YYNG=['양','음','양','음','양','음','양','음','양','음'];
+const JEOLGI=[6,4,6,5,6,6,7,8,8,8,8,7];
+const OH_HANJA={목:'木',화:'火',토:'土',금:'金',수:'水'};
+const EP_CSS={목:'background:#dcfce7;color:#166634',화:'background:#fee2e2;color:#991b1b',토:'background:#fef9c3;color:#854d0e',금:'background:#f3f4f6;color:#374151',수:'background:#dbeafe;color:#1e40af'};
+let gender='female',saju={};
+function setGender(g){gender=g;['male','female'].forEach(x=>{const btn=document.getElementById('btn-'+x);btn.classList.toggle('active',x===g);let dot=btn.querySelector('.gender-dot');if(x===g){if(!dot){dot=document.createElement('div');dot.className='gender-dot';btn.appendChild(dot);}}else if(dot)dot.remove();});}
+function getDaysInMonth(y,m){if(!y||!m)return 31;return new Date(y,m,0).getDate();}
+(function(){const sy=document.getElementById('selYear');for(let y=2006;y>=1950;y--){const o=document.createElement('option');o.value=y;o.textContent=y+'년';if(y===1992)o.selected=true;sy.appendChild(o);}const sm=document.getElementById('selMonth');for(let m=1;m<=12;m++){const o=document.createElement('option');o.value=m;o.textContent=String(m).padStart(2,'0')+'월';if(m===3)o.selected=true;sm.appendChild(o);}updateDay();onDate();})();
+function updateDay(){const y=parseInt(document.getElementById('selYear').value)||null,m=parseInt(document.getElementById('selMonth').value)||null;const max=getDaysInMonth(y,m),sd=document.getElementById('selDay'),prev=parseInt(sd.value)||21;sd.innerHTML='';for(let d=1;d<=max;d++){const o=document.createElement('option');o.value=d;o.textContent=String(d).padStart(2,'0')+'일';if(d===Math.min(prev,max))o.selected=true;sd.appendChild(o);}}
+function onDate(){updateDay();const y=document.getElementById('selYear').value,m=document.getElementById('selMonth').value,d=document.getElementById('selDay').value;const el=document.getElementById('dateSummary');if(y&&m&&d){el.textContent=`${y}년 ${String(m).padStart(2,'0')}월 ${String(d).padStart(2,'0')}일`;}['selYear','selMonth','selDay'].forEach(id=>document.getElementById(id).classList.toggle('filled',!!document.getElementById(id).value));}
+const TIMES=[{l:'자시 (23~01시)',h:0,name:'자시'},{l:'인시 (03~05시)',h:3,name:'인시'},{l:'묘시 (05~07시)',h:5,name:'묘시'},{l:'진시 (07~09시)',h:7,name:'진시'},{l:'사시 (09~11시)',h:9,name:'사시'},{l:'오시 (11~13시)',h:11,name:'오시'},{l:'미시 (13~15시)',h:13,name:'미시'},{l:'신시 (15~17시)',h:15,name:'신시'},{l:'유시 (17~19시)',h:17,name:'유시'},{l:'술시 (19~21시)',h:19,name:'술시'},{l:'해시 (21~23시)',h:21,name:'해시'},{l:'모름',h:12,name:'모름'}];
+const IH=38;let tsi=5;
+(function(){const sc=document.getElementById('timePicker'),sp=sc.children[1];TIMES.forEach((t,i)=>{const e=document.createElement('div');e.className='picker-item'+(i===tsi?' on':'');e.textContent=t.l;e.dataset.idx=i;sc.insertBefore(e,sp);});sc.scrollTop=tsi*IH;upT();let sn=null;sc.addEventListener('scroll',()=>{const c=Math.max(0,Math.min(TIMES.length-1,Math.round(sc.scrollTop/IH)));if(c!==tsi){tsi=c;upT();}clearTimeout(sn);sn=setTimeout(()=>sc.scrollTo({top:tsi*IH,behavior:'smooth'}),100);},{passive:true});sc.addEventListener('click',e=>{const it=e.target.closest('.picker-item');if(!it)return;tsi=parseInt(it.dataset.idx);sc.scrollTo({top:tsi*IH,behavior:'smooth'});upT();});})();
+function upT(){document.getElementById('timeDisp').textContent=TIMES[tsi].l;document.querySelectorAll('.picker-item').forEach((e,i)=>e.classList.toggle('on',i===tsi));}
+function show(id){document.querySelectorAll('.screen,.spin-pg').forEach(e=>e.classList.remove('on'));document.getElementById(id).classList.add('on');window.scrollTo(0,0);}
+function getSajuMonth(m,d){let mo=m-1;if(d<JEOLGI[mo])mo=(mo-1+12)%12;return mo;}
+function getYearGJ(y){let o=(y-4)%60;if(o<0)o+=60;return[o%10,o%12];}
+function getMonthGJ(y,m,d){const sm=getSajuMonth(m,d);const[yg]=getYearGJ(y);const bk=((yg%5)*2+2)%10;const mo=(sm-2+12)%12;return[(bk+mo)%10,sm];}
+function getDayGJ(y,m,d){const a=Math.floor((14-m)/12);const yy=y-a;const m2=m+12*a-3;const jd=d+Math.floor((153*m2+2)/5)+365*yy+Math.floor(yy/4)-Math.floor(yy/100)+Math.floor(yy/400)+1721119;const diff=jd-2415021;return[((diff%10)+10)%10,((diff%12)+12)%12];}
+function getHourGJ(hi,dk){return[((((dk%5)*2)%10)+hi)%10,hi];}
+function calcTemp(c){const hot=c['화']*3+c['목']*1.5,cold=c['수']*3+c['금']*1.5,total=hot+cold+c['토'];return Math.max(15,Math.min(99,Math.round(57+(total>0?(hot-cold)/total:0)*42)));}
+function toTempType(c){if(c>=90)return'아주아주뜨거움';if(c>=75)return'아주뜨거움';if(c>=60)return'뜨거움';if(c>=40)return'중간';if(c>=28)return'차가움';if(c>=20)return'아주차가움';return'아주아주차가움';}
+function getCfg(t){return{아주아주뜨거움:{emoji:'🔥',color:'#b91c1c',bg:'#fff1f2',border:'#fecdd3',label:'폭발 직전'},아주뜨거움:{emoji:'🔥',color:'#e85d04',bg:'#fff7ed',border:'#fed7aa',label:'아주 뜨거움'},뜨거움:{emoji:'🌶️',color:'#d97706',bg:'#fffbeb',border:'#fde68a',label:'뜨거움'},중간:{emoji:'🌤️',color:'#b45309',bg:'#fefce8',border:'#fef08a',label:'중간'},차가움:{emoji:'❄️',color:'#0369a1',bg:'#f0f9ff',border:'#bae6fd',label:'차가움'},아주차가움:{emoji:'🧊',color:'#1565c0',bg:'#eff6ff',border:'#bfdbfe',label:'아주 차가움'},아주아주차가움:{emoji:'🌨️',color:'#1e3a5f',bg:'#e8eef7',border:'#93c5fd',label:'냉동 창고'}}[t]||{emoji:'🌤️',color:'#b45309',bg:'#fefce8',border:'#fef08a',label:'중간'};}
+function getTempCat(t){if(['아주아주뜨거움','아주뜨거움','뜨거움'].includes(t))return'뜨거움';if(['차가움','아주차가움','아주아주차가움'].includes(t))return'차가움';return'중간';}
+const SAJU_SUM={목목:'봄 숲에 새싹이 돋아나는 생동의 기운',목화:'봄 햇살이 대지를 따뜻하게 감싸는 흐름',목토:'뿌리가 단단히 땅을 잡은 청명한 기운',목금:'이른 봄, 찬 바람이 새싹을 흔드는 기운',목수:'봄비가 대지를 적시며 흐르는 생명의 흐름',화목:'여름 새벽, 물안개 위로 연꽃이 피어오르는 기운',화화:'한낮 바위에 뜨거운 햇살이 내리쬐는 기운',화토:'뜨거운 땅 위로 아지랑이가 피어오르는 흐름',화금:'여름 저녁, 붉게 물든 하늘의 기운',화수:'한여름 밤, 반딧불 아래 열기가 식어가는 기운',토목:'서늘한 가을 바람 속 황금빛 들녘의 기운',토화:'찬 이슬이 맺힌 가을 새벽 수확의 흐름',토토:'가을 하늘 아래 단풍잎이 바람에 흔들리는 기운',토금:'추수가 끝난 들판에 달빛이 내리는 고요한 흐름',토수:'늦가을 서리가 내려앉은 대지의 기운',금목:'겨울 산 속 고요히 흐르는 물의 기운',금화:'눈 쌓인 대지 위로 달빛이 스며드는 흐름',금토:'한겨울 밤, 별빛 아래 침묵이 깊어지는 기운',금금:'찬 물 위로 새벽 안개가 흐르는 운세',금수:'동장군이 대지를 꽁꽁 얼리는 기운',수목:'새벽 산 위로 안개가 걷히며 새싹이 솟아오르는 기운',수화:'차가운 바람 속 따뜻한 불씨가 타오르는 흐름',수토:'찬 이슬이 대지를 적시며 스며드는 기운',수금:'겨울 호수가 고요히 얼어가는 흐름',수수:'깊은 밤 바다 위로 파도가 출렁이는 기운'};
+function getSeason(m){if(m>=3&&m<=5)return{name:'봄',oh:'목',desc:'목(木) 기운이 강해 추진력과 새로운 시작을 상징해요.',emoji:'🌱'};if(m>=6&&m<=8)return{name:'여름',oh:'화',desc:'화(火) 기운이 강해 외향성과 표현력이 두드러져요.',emoji:'☀️'};if(m>=9&&m<=11)return{name:'가을',oh:'금',desc:'금(金) 기운이 강해 결단력과 집중력이 특징이에요.',emoji:'🍂'};return{name:'겨울',oh:'수',desc:'수(水) 기운이 강해 깊은 사고와 내면 집중력이 높아요.',emoji:'❄️'};}
+const TIME_MEANING={자시:{name:'자시(子時)',desc:'수(水) 기운 최고조. 직관력·통찰력이 뛰어나고 남다른 감수성을 가져요.'},인시:{name:'인시(寅時)',desc:'목(Wood) 기운으로 행동력과 개척정신이 강하고 새로운 것을 좋아해요.'},묘시:{name:'묘시(卯時)',desc:'목(Wood) 성장 에너지. 창의성과 유연한 적응력이 특징이에요.'},진시:{name:'진시(辰時)',desc:'토(Earth) 기운으로 현실적이고 안정적. 신뢰받는 포지션에 서게 돼요.'},사시:{name:'사시(巳時)',desc:'화(Fire) 기운으로 지성과 열정이 결합. 논리적이면서 열정적이에요.'},오시:{name:'오시(午時)',desc:'화(Fire) 기운 최고조. 리더십, 카리스마, 강한 존재감이 특징이에요.'},미시:{name:'미시(未時)',desc:'토(Earth) 기운으로 포용력과 조화 추구. 사람을 편안하게 만들어요.'},신시:{name:'신시(申時)',desc:'금(Metal) 기운으로 분석력·실행력이 강함. 계획을 현실로 만들어요.'},유시:{name:'유시(酉時)',desc:'금(Metal) 정제 에너지. 완벽주의 성향과 섬세한 심미안을 가져요.'},술시:{name:'술시(戌時)',desc:'토(Earth) 기운으로 의리와 책임감이 강함. 신뢰한 사람을 끝까지 챙겨요.'},해시:{name:'해시(亥時)',desc:'수(Water) 기운으로 상상력·창의성이 풍부. 혼자 시간에서 에너지를 충전해요.'},모름:{name:'시간 모름',desc:'시간 정보 없음. 오행 균형을 기준으로 분석했어요.'}};
+function genSajuTraits(cat,timeKey){const traits=[];if(cat==='뜨거움'){traits.push({icon:'⚡',name:'강한 추진력과 실행 에너지',desc:'생각이 생기면 바로 움직이는 타입이에요. 기회를 남보다 빨리 잡는 대신, 너무 빠르게 움직이다 마무리를 놓치는 경우가 생기기도 해요.'});traits.push({icon:'🎯',name:'목표 중심적, 과정보다 결과',desc:'"왜 그렇게 급해?"라는 말을 들어본 적 있을 거예요. 방향만 잘 잡으면 누구보다 빠른 성과를 내거든요.'});traits.push({icon:'🔋',name:'에너지 소모 빠름 — 번아웃 주의',desc:'"멀쩡하다가 갑자기 아무것도 하기 싫어지는" 경험을 자주 했다면 이 패턴이에요. 주기적인 회복 루틴이 반드시 필요해요.'});traits.push({icon:'🌡️',name:'환경 온도에 민감 — 사는 곳이 특히 중요',desc:'수(Water)·목(Wood) 기운이 풍부한 시원한 환경에서 능률이 눈에 띄게 올라요. 어디서 사느냐가 퍼포먼스에 직접 영향을 줘요.'});traits.push({icon:'💬',name:'직설적·솔직한 커뮤니케이션',desc:'돌려 말하는 걸 답답해하고 직접적인 피드백을 선호해요. 이 솔직함이 사람들에게 신뢰를 주기도 해요.'});}else if(cat==='차가움'){traits.push({icon:'🧠',name:'깊은 사고력과 분석적 시각',desc:'"네가 말하면 맞더라"는 말을 종종 들어요. 결정이 느린 편이지만 한 번 결정하면 후회가 거의 없어요.'});traits.push({icon:'🌊',name:'내면이 깊고 감수성이 풍부',desc:'"표정은 없는데 속은 많이 쓰는" 타입이에요. 음악, 공간, 분위기 같은 비언어적인 것에 민감하게 반응해요.'});traits.push({icon:'🐢',name:'시작은 느리지만 지속력 강함',desc:'"느린 것처럼 보였는데 나중에 보니 제일 멀리 가있는" 유형이에요. 단거리보다 장거리에서 강해요.'});traits.push({icon:'🏠',name:'공간·환경 영향을 강하게 받음',desc:'"왜 이 집에 오면 기운이 빠지지?"라는 경험이 있다면 이 때문이에요. 잘 맞는 동네를 찾으면 같은 사람이 맞나 싶을 정도로 달라져요.'});traits.push({icon:'🔒',name:'신뢰 형성에 시간이 걸리는 편',desc:'"처음엔 차갑다고 느꼈는데 알고 보니 정이 깊다"는 말을 들어봤을 거예요. 깊고 좁은 관계를 선호해요.'});}else{traits.push({icon:'⚖️',name:'유연한 적응력과 균형 감각',desc:'다양한 사람, 상황에서 자연스럽게 녹아드는 능력이 있어요. 중재자 역할을 자주 맡게 돼요.'});traits.push({icon:'🎭',name:'다재다능하지만 방향 설정이 과제',desc:'"내가 뭘 제일 잘하는 거지?"라는 고민을 자주 해요. 방향 하나를 정하면 어느 타입보다도 빠르게 성장해요.'});traits.push({icon:'🌱',name:'환경 적응이 빠르고 스트레스 내성 있음',desc:'"지금도 나쁘지 않은데 굳이?"라는 생각이 성장의 브레이크가 될 수 있어요. 의도적인 자극이 필요해요.'});traits.push({icon:'🤝',name:'대인관계 폭이 넓고 공감 능력 좋음',desc:'모든 사람의 요구에 맞추려다 정작 자신이 뭘 원하는지 놓치는 경우도 있어요.'});traits.push({icon:'🏠',name:'공간 영향을 받지만 폭이 넓음',desc:'명당을 만나면 "아, 이게 진짜 나구나"를 경험하게 될 거예요.'});}const tm=TIME_MEANING[timeKey]||TIME_MEANING['모름'];traits.push({icon:'⏰',name:`${tm.name} — 시간대 에너지`,desc:tm.desc});return traits;}
+const REGION_MATCH_DESC={뜨거움:{tag:'🌊 물 + 시원함 + 적당한 활기',rows:[{icon:'✅',text:'강, 호수, 공원이 가까운 곳 — 수(Water)·목(Wood) 기운이 내부 열기를 식혀줘요'},{icon:'✅',text:'적당히 활기 있는 동네 — 완전 번화가는 열기를 더 쌓이게 해요'},{icon:'✅',text:'녹지와 작업 공간이 공존하는 곳'},{icon:'✅',text:'걸어서 물 가까이 갈 수 있는 곳'}],bad:'완전 번화가나 건물만 빼곡한 곳은 열기 배출이 안 돼서 소진이 빨라져요.'},차가움:{tag:'🔥 따뜻함 + 활기 + 자연 접점',rows:[{icon:'✅',text:'활기 있는 생활 에너지가 있는 곳 — 살아있는 동네가 자연스러운 자극이 돼요'},{icon:'✅',text:'카페, 공방, 사람들의 움직임이 있는 거리'},{icon:'✅',text:'자연과 도시의 중간 지점'},{icon:'✅',text:'걸을 수 있는 환경 — 걷기가 가장 강력한 개운법이에요'}],bad:'너무 조용한 주택가는 고립감을 강화해서 에너지가 더 고여요.'},중간:{tag:'🌤️ 균형 + 다양성 + 성장 환경',rows:[{icon:'✅',text:'다양한 업종과 사람이 공존하는 동네'},{icon:'✅',text:'직주근접 가능한 곳'},{icon:'✅',text:'생활 인프라가 잘 갖춰진 곳'},{icon:'✅',text:'커뮤니티와 고독이 모두 가능한 곳'}],bad:'너무 폐쇄적이거나 단일 성격의 동네는 가능성을 제한해요.'}};
+const REGIONS=[{id:'mapo',name:'마포 망원동',a1:'서울',a2:'마포·홍대권',tag:'물의 기운이 흐르는 청년 명당',eW:8,eF:5,eE:5,eM:4,eWa:9,tl:-1},{id:'gwanggyo',name:'광교',a1:'경기',a2:'수원·광교권',tag:'호수가 열기를 식혀주는 신도시',eW:7,eF:4,eE:6,eM:6,eWa:9,tl:-2},{id:'pangyo',name:'판교',a1:'경기',a2:'성남·분당권',tag:'열기를 식혀줄 IT 중심지',eW:7,eF:5,eE:6,eM:8,eWa:6,tl:1},{id:'gangnam',name:'강남',a1:'서울',a2:'강남·서초권',tag:'금의 기운이 집결된 욕망의 심장',eW:4,eF:8,eE:5,eM:10,eWa:3,tl:4},{id:'seocho',name:'서초',a1:'서울',a2:'강남·서초권',tag:'법과 질서, 안정의 토 기운',eW:5,eF:6,eE:9,eM:8,eWa:4,tl:2},{id:'songpa',name:'송파',a1:'서울',a2:'강동권',tag:'균형 잡힌 오행의 생활 명당',eW:6,eF:6,eE:7,eM:7,eWa:6,tl:1},{id:'seongsu',name:'성수',a1:'서울',a2:'성동권',tag:'목의 새싹처럼 솟는 창조지구',eW:9,eF:7,eE:4,eM:5,eWa:6,tl:2},{id:'ilsan',name:'일산',a1:'경기',a2:'고양·파주권',tag:'호수와 숲이 마음을 가라앉히는 땅',eW:8,eF:3,eE:6,eM:5,eWa:8,tl:-2},{id:'bundang',name:'분당',a1:'경기',a2:'성남·분당권',tag:'안정과 균형, 장기 정착의 땅',eW:6,eF:4,eE:8,eM:7,eWa:6,tl:-1},{id:'gwacheon',name:'과천',a1:'경기',a2:'과천·안양권',tag:'관악산 목 기운이 감싸는 명당',eW:9,eF:4,eE:7,eM:5,eWa:7,tl:-2},{id:'yongsan',name:'용산·한남',a1:'서울',a2:'용산권',tag:'용이 깨어나는 상승 전환점',eW:6,eF:7,eE:7,eM:8,eWa:5,tl:2},{id:'yeouido',name:'여의도',a1:'서울',a2:'영등포권',tag:'자본이 집중된 금의 섬',eW:3,eF:5,eE:6,eM:10,eWa:7,tl:0},{id:'songdo',name:'송도',a1:'인천',a2:'인천·송도권',tag:'바다 수(Water) 기운의 냉각 도시',eW:5,eF:3,eE:5,eM:7,eWa:10,tl:-3},{id:'dongtan',name:'동탄',a1:'경기',a2:'화성·동탄권',tag:'신생 토 기운의 미래 신도시',eW:5,eF:5,eE:9,eM:6,eWa:5,tl:0},{id:'jeju',name:'제주 서귀포',a1:'제주',a2:'제주권',tag:'회복과 환기, 제주의 대자연',eW:8,eF:4,eE:7,eM:3,eWa:9,tl:-2}];
+const EL_KEY={목:'eW',화:'eF',토:'eE',금:'eM',수:'eWa'};
+function pillsHtml(r){return Object.entries({목:r.eW,화:r.eF,토:r.eE,금:r.eM,수:r.eWa}).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>`<span style="font-size:8px;font-weight:700;padding:2px 6px;border-radius:99px;${EP_CSS[k]}">${k}</span>`).join('');}
+function recommend(sj){return REGIONS.map(r=>{let sc=0;for(const k of sj.lacking)sc+=(r[EL_KEY[k]]||0);const lv=r.tl;if(sj.tempC>=60)sc+=(5-lv)*2;else if(sj.tempC<=39)sc+=(lv+5)*2;else sc+=(5-Math.abs(lv))*2;sc+=r.eWa+r.eW;return{r,sc};}).sort((a,b)=>b.sc-a.sc).slice(0,5);}
+const CITY_WHY={mapo:{뜨거움:(s,w)=>`한강 수(Water)가 하루 종일 ${s} 기운을 흡수·순환시켜요. 망원한강공원을 매일 걷는 루틴만으로도 충동적 결정이 줄고 판단력이 선명해져요.`,차가움:(s,w)=>`마포의 청년 활기와 다양한 커뮤니티가 고인 기운에 자연스러운 자극을 줘요. 카페, 공방이 섞인 환경이 움직임의 동기를 만들어줘요.`,중간:(s,w)=>`목(Wood)·수(Water) 에너지가 공존하면서 다양한 방향의 가능성이 동시에 열려있어요.`},gwanggyo:{뜨거움:(s,w)=>`광교호수공원의 수(Water) 냉각 효과가 서울보다 훨씬 강해요. 도시 전체가 호수를 중심으로 설계돼 있어요.`,차가움:(s,w)=>`신도시의 새로운 에너지와 호수공원의 자연 접점이 공존해요. 고인 기운을 조금씩 풀어줘요.`,중간:(s,w)=>`수(Water)·목(Wood)·금(Metal)·토(Earth) 네 오행이 고르게 분포된 드문 신도시예요.`},pangyo:{뜨거움:(s,w)=>`금(Metal)의 체계와 질서가 과열된 기운에 방향을 부여해요. 열정이 시스템으로 정착되는 경험을 하게 될 거예요.`,차가움:(s,w)=>`스타트업 생태계의 역동성이 고인 기운을 자극해요. 여기선 멈춰있으면 뒤처지는 게 눈에 보여요.`,중간:(s,w)=>`커리어 방향을 찾는 사람에게 판교는 가장 많은 선택지를 보여주는 동네예요.`},gangnam:{뜨거움:(s,w)=>`방향이 명확하게 잡혔을 때 진입하면 강남만큼 강력한 추진 환경은 없어요. 단, 목표 없이 들어가면 압도당해요.`,차가움:(s,w)=>`강남의 강렬한 금(Metal) 에너지가 차갑게 고인 기운에 마찰을 일으켜요. 그 마찰이 변화의 촉매가 돼요.`,중간:(s,w)=>`균형 잡힌 당신이 강남의 금(Metal) 에너지를 만나면 재물과 커리어 방향이 동시에 선명해져요.`},seocho:{뜨거움:(s,w)=>`토(Earth)·금(Metal)이 과열된 기운에 체계와 질서를 부여해요. 충동을 줄이고 내공을 키우는 방향으로 잡아줘요.`,차가움:(s,w)=>`안정된 에너지가 차가운 기운의 사람에게 심리적 안전망이 돼요.`,중간:(s,w)=>`서초에서 한 분야를 집중적으로 쌓으면 토(Earth)·금(Metal)이 그 실력을 안정적으로 지탱해줘요.`},songpa:{뜨거움:(s,w)=>`오행이 가장 고르게 분포돼 있어서 과잉된 기운이 자연스럽게 흡수·분산돼요. 번아웃 없이 지속하는 삶의 기반이 돼요.`,차가움:(s,w)=>`활기 있는 생활 에너지가 고인 기운을 자극해요. 롯데월드, 잠실 상권, 한강변이 자연스러운 움직임을 유도해요.`,중간:(s,w)=>`생활 인프라가 워낙 잘 갖춰져 있어서 불필요한 에너지 낭비가 없어요.`},seongsu:{뜨거움:(s,w)=>`목(Wood) 에너지와 한강의 수(Water)가 균형을 잡아줘요. 열기를 실질적 성과로 전환하기에 최적이에요.`,차가움:(s,w)=>`변화 그 자체인 동네예요. 공장이 카페가 되는 에너지가 고인 기운을 가장 강하게 자극해요.`,중간:(s,w)=>`다양한 업계 사람들을 만나다 보면 자신이 어느 방향인지 자연스럽게 보이기 시작해요.`},ilsan:{뜨거움:(s,w)=>`수도권에서 수(Water)·목(Wood) 에너지 밀도가 가장 높은 지역이에요. 호수공원의 수(Water)가 지속적으로 열기를 식혀줘요.`,차가움:(s,w)=>`차가운 기운의 사람에게 천천히 데워지는 환경이에요. 강요하지 않는 자연의 리듬 속에서 고인 에너지가 흘러요.`,중간:(s,w)=>`도시의 치열함에서 한 발짝 벗어나 있어서 생각이 정리되는 환경이에요.`},bundang:{뜨거움:(s,w)=>`토(Earth)·금(Metal)이 과열된 기운에 속도 조절 장치를 달아줘요. 탄천의 수(Water)가 보조 냉각제 역할을 해줘요.`,차가움:(s,w)=>`안정된 환경이라 차가운 기운의 사람이 부담 없이 작은 움직임을 시작할 수 있어요.`,중간:(s,w)=>`장기 플랜을 실행하기에 가장 안전한 땅이에요.`},gwacheon:{뜨거움:(s,w)=>`관악산 목(Wood) 기운이 과열된 기운을 집중력으로 전환해줘요. 몰입해야 할 시기에 폭발적인 집중력을 만들어줘요.`,차가움:(s,w)=>`관악산의 목(Wood) 에너지가 고인 기운을 위로 끌어올려요. 산을 오르는 행위 자체가 기운을 흐르게 해요.`,중간:(s,w)=>`하나의 목표에 집중하면 관악산의 목(Wood) 에너지가 그 집중력을 증폭시켜줘요.`},yongsan:{뜨거움:(s,w)=>`상승의 기운이 가장 강한 곳이에요. 한강의 수(Water)가 과열을 식혀주면서 상승 에너지가 효율적으로 발동돼요.`,차가움:(s,w)=>`재개발과 상승의 기운이 동네 전체에 퍼져있어서 멈춰있으면 도태된다는 긴장감이 움직임을 만들어줘요.`,중간:(s,w)=>`남산 목(Wood)과 한강 수(Water)의 교차가 창의성과 안정성을 동시에 지원해요.`},yeouido:{뜨거움:(s,w)=>`방향이 명확한 상태라면 금(Metal)·수(Water) 복합 에너지가 재물 에너지를 극대화해줘요.`,차가움:(s,w)=>`금(Metal)·수(Water) 복합 에너지가 차가운 기운과 자연스럽게 맞아요. 재물의 방향으로 움직이기 시작해요.`,중간:(s,w)=>`재물 에너지를 집중적으로 키우는 환경이에요.`},songdo:{뜨거움:(s,w)=>`서해바다 수(Water) 기운이 국내 어느 지역보다 강력해요. 가장 효과적인 냉각 환경이에요.`,차가움:(s,w)=>`바다 에너지와 국제도시의 역동성이 고인 기운에 자극을 줘요. 새로운 시작이 필요한 사람에게 맞아요.`,중간:(s,w)=>`수(Water)의 개방성과 금(Metal)의 체계가 결합돼 글로벌 시야를 갖게 돼요.`},dongtan:{뜨거움:(s,w)=>`토(Earth) 에너지가 과열된 기운을 흡수·저장해요. 5~10년의 장기 플랜이 있는 사람에게 맞아요.`,차가움:(s,w)=>`신생 에너지가 고인 기운을 새로운 방향으로 자극해요. 도시 자체가 성장 중이에요.`,중간:(s,w)=>`지금의 균형 잡힌 에너지를 씨앗으로 심으면 5~10년 후 가장 큰 수확을 거둬요.`},jeju:{뜨거움:(s,w)=>`한라산 목(Wood), 바다 수(Water), 현무암 토(Earth)가 겹겹이 감싸서 어떤 과잉 에너지도 순환시켜요.`,차가움:(s,w)=>`온화한 기후와 자연의 순환 에너지가 고인 기운을 천천히 녹여줘요.`,중간:(s,w)=>`오행이 자연 속에서 자유롭게 순환하는 이 땅에서 다음 단계의 방향을 설계할 수 있어요.`}};
+function genDetail(r,sj){const sl=sj.strong[0]||'화',wl=sj.lacking[0]||'수';const cat=getTempCat(sj.tempType);const whyCat=CITY_WHY[r.id]||{};const whyFn=whyCat[cat]||(()=>`${r.name}의 기운이 당신의 ${wl} 부족을 보완해줄 거예요.`);return`<div style="margin-bottom:14px"><div class="ds-lbl ds-oni">🧨 당신 상태</div><div class="d-box"><p>오행 요약 — <strong>${sl}</strong> 넘침 · <strong>${wl}</strong> 부족 · <strong>${sj.tempType}</strong> 타입</p></div></div><div><div class="ds-lbl ds-doi">🌊 왜 ${r.name}인가</div><div class="d-txt">${whyFn(sl,wl)}</div><div class="city-bar"><div class="city-stat"><div class="city-stat-v">${r.eWa+r.eW}</div><div class="city-stat-l">수·목 기운</div></div><div class="city-stat"><div class="city-stat-v">${r.eF+r.eM}</div><div class="city-stat-l">화·금 기운</div></div><div class="city-stat"><div class="city-stat-v">${r.eE}</div><div class="city-stat-l">토 기운</div></div></div></div>`;}
+function toggleDetail(idx){const det=document.getElementById('det-'+idx),tog=document.getElementById('tog-'+idx);const isOpen=det.classList.contains('open');det.classList.toggle('open',!isOpen);tog.textContent=isOpen?'▾':'▴';if(!isOpen)setTimeout(()=>det.scrollIntoView({behavior:'smooth',block:'nearest'}),50);}
+function doAnalyze(){
+  const y=parseInt(document.getElementById('selYear').value),m=parseInt(document.getElementById('selMonth').value),d=parseInt(document.getElementById('selDay').value);
+  if(!y||!m||!d){alert('생년월일을 모두 선택해주세요.');return;}
+  show('spin');
+  setTimeout(()=>{
+    const bh=TIMES[tsi].h,hasHour=bh!==12,hourIdx=hasHour?(bh===23?0:Math.floor((bh+1)/2)):-1;
+    const[yKan,yJi]=getYearGJ(y),[mKan,mJi]=getMonthGJ(y,m,d),[dKan,dJi]=getDayGJ(y,m,d);
+    const pillars=[{kan:yKan,ji:yJi},{kan:mKan,ji:mJi},{kan:dKan,ji:dJi}];
+    if(hasHour){const[hKan,hJi]=getHourGJ(hourIdx,dKan);pillars.push({kan:hKan,ji:hJi});}
+    const counts={목:0,화:0,토:0,금:0,수:0};
+    pillars.forEach(p=>{counts[CG_OH[p.kan]]++;counts[JJ_OH[p.ji]]++;});
+    const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+    const strong=sorted.slice(0,2).map(([e])=>e),lacking=sorted.slice(-2).map(([e])=>e);
+    const tempC=calcTemp(counts),tempType=toTempType(tempC),cfg=getCfg(tempType);
+    const yOh=CG_OH[yKan],dOh=CG_OH[dKan];
+    const summary=SAJU_SUM[yOh+dOh]||'오행이 조화롭게 흐르는 기운';
+    const clamp=v=>Math.max(10,Math.min(98,Math.round(v)));
+    const career=clamp(50+counts[{목:'금',화:'수',토:'목',금:'화',수:'토'}[dOh]]*8);
+    const wealth=clamp(50+counts[{목:'토',화:'금',토:'수',금:'목',수:'화'}[dOh]]*8);
+    const health=clamp(50+(counts['목']+counts['수'])*5);
+    const timeKey=TIMES[tsi].name;
+    saju={tempC,tempType,strong,lacking,summary,career,wealth,health,counts,month:m,timeKey,mKan,mJi,yKan};
+    document.getElementById('genderBadge').textContent=gender==='female'?'여 (女)':'남 (男)';
+    document.getElementById('rSerial').textContent='REPORT #'+String(Math.floor(Math.random()*9000)+1000);
+    document.getElementById('rTitle').innerHTML=`사주 기운 온도<br><span style="color:${cfg.color}">${cfg.emoji} ${tempC}℃</span><br><span style="font-size:13px;font-weight:400;color:rgba(255,255,255,.5)">${cfg.label}</span>`;
+    document.getElementById('rSummary').textContent='"'+summary+'"';
+    const oc={아주아주뜨거움:'길게 말 안 할게요. 지금 엔진 폭발 직전이에요. '+tempC+'℃면 소방차가 필요한 상태예요. 🧨',아주뜨거움:'길게 말 안 할게요. '+tempC+'℃면 거의 폭주 기관차 수준이에요. 활활 타다 재만 남기 전에 냉각수 찾아야 해요.',뜨거움:'사주 보니까 열기가 꽤 강하네요. '+tempC+'℃, 지금 달리는 속도는 인정해요. 근데 이 속도로 계속 가다간 금방 방전돼요.',중간:'균형은 맞는데, 그게 함정이에요. '+tempC+'℃로 딱 중간인데 — 방향 없으면 뭐도 못 된다는 말이기도 해요.',차가움:'솔직히 말할게요. 기운이 좀 가라앉아 있어요. '+tempC+'℃, 에너지가 잘 안 흘러요.',아주차가움:'솔직히 말할게요. 지금 기운이 꽁꽁 얼어있어요. '+tempC+'℃, 이 에너지 안 풀리면 고여서 썩어요.',아주아주차가움:'길게 말 안 할게요. 지금 기운이 완전히 멈춰있어요. '+tempC+'℃면 기운 자체가 동결된 상태예요.'};
+    document.getElementById('oniComment').textContent=oc[tempType]||'';
+    document.getElementById('doiComment').textContent='데이터 분석 완료예요. '+strong[0]+' 기운 과잉, '+lacking[0]+' 기운 부족이 수치로 확인됐어요. 이 패턴으로 15개 동네 오행 매칭 돌려서 TOP 5 뽑을게요. 📊';
+    const ohCard=document.getElementById('ohCard');ohCard.style.background=cfg.bg;ohCard.style.borderColor=cfg.border;
+    document.getElementById('tempEmoji').textContent=cfg.emoji;
+    document.getElementById('tempTypeTxt').textContent=cfg.label;
+    document.getElementById('tempTypeTxt').style.color=cfg.color;
+    document.getElementById('strongTags').innerHTML=strong.map(e=>`<span class="oh-tag tag-strong">${e}</span>`).join('');
+    document.getElementById('weakTags').innerHTML=lacking.map(e=>`<span class="oh-tag tag-weak">${e}</span>`).join('');
+    document.getElementById('sv1').textContent=career;document.getElementById('sv2').textContent=wealth;document.getElementById('sv3').textContent=health;
+    setTimeout(()=>{document.getElementById('thermVal').innerHTML=tempC+'<span style="font-size:15px">℃</span>';document.getElementById('thermVal').style.color=cfg.color;document.getElementById('thermFill').style.width=tempC+'%';document.getElementById('sb1').style.width=career+'%';document.getElementById('sb2').style.width=wealth+'%';document.getElementById('sb3').style.width=health+'%';},120);
+    const season=getSeason(m);const cat=getTempCat(tempType);
+    const catLabel=cat==='뜨거움'?'뜨겁고 역동적인 기운':cat==='차가움'?'차갑고 안정적인 기운':'균형 잡힌 중간 기운';
+    const traits=genSajuTraits(cat,timeKey);
+    document.getElementById('sajuCardContent').innerHTML=`<div class="saju-meta"><div class="saju-meta-row"><div class="saju-meta-icon">${season.emoji}</div><div><div class="saju-meta-label">출생 계절</div><div class="saju-meta-val">${season.name} (${OH_HANJA[season.oh]} 기운 강함)</div><div class="saju-meta-desc">${season.desc}</div></div></div>${timeKey!=='모름'?`<div class="saju-meta-row"><div class="saju-meta-icon">⏱️</div><div><div class="saju-meta-label">출생 시간</div><div class="saju-meta-val">${TIME_MEANING[timeKey]?.name||timeKey}</div><div class="saju-meta-desc">${TIME_MEANING[timeKey]?.desc||''}</div></div></div>`:''}</div><div class="saju-summary-box"><div class="saju-summary-lbl">→ 전체적으로 보면</div><div class="saju-summary-txt">${catLabel} — ${cfg.label} 타입</div></div><div class="saju-traits-ttl">✔ 특징 상세</div>${traits.map(t=>`<div class="saju-trait"><div class="saju-trait-icon">${t.icon}</div><div><div class="saju-trait-name">${t.name}</div><div class="saju-trait-desc">${t.desc}</div></div></div>`).join('')}`;
+    show('s2');
+  },1600);
+}
+function doRegions(){
+  const tops=recommend(saju),t1=tops[0].r;
+  const sl=saju.strong[0]||'화',wl=saju.lacking[0]||'수';
+  const cat=getTempCat(saju.tempType);
+  document.getElementById('s3Head').textContent='당신에게 맞는 명당';
+  document.getElementById('s3Sub').textContent=`오행 ${sl} 넘침 · ${wl} 부족 · ${saju.tempType} 기준 분석`;
+  document.getElementById('doiReco').innerHTML=`감정 없이 데이터만 얘기할게요. <strong>${t1.name}</strong>이 당신 사주 오행 매칭 1위예요. 카드 눌러서 분석 보세요. 📊`;
+  const match=REGION_MATCH_DESC[cat];
+  document.getElementById('regionMatchBox').innerHTML=`<div style="margin-bottom:10px"><div class="sec-lbl">잘 맞는 동네 특징</div><div class="region-match-box"><div class="region-match-ttl">당신 사주에 맞는 환경</div><div class="region-match-tag">${match.tag}</div>${match.rows.map(r=>`<div class="region-match-row"><span class="region-match-icon">${r.icon}</span><span>${r.text}</span></div>`).join('')}<div class="region-match-bad">❌ 피해야 할 환경<br>${match.bad}</div></div></div>`;
+  const listEl=document.getElementById('regionList');listEl.innerHTML='';
+  tops.forEach((x,i)=>{
+    const r=x.r;
+    if(i<3){
+      const div=document.createElement('div');div.className='rc'+(i===0?' top':'');
+      div.innerHTML=`<div class="rc-head" onclick="toggleDetail(${i})"><div class="rc-rank"><div class="rc-rn">${i+1}</div><div class="rc-rl">위</div></div><div class="rc-body"><div><span class="rc-nm">${r.name}</span><span class="rc-area">${r.a1}·${r.a2}</span></div><div class="rc-tag">${r.tag}</div><div class="rc-pills">${pillsHtml(r)}</div></div><div class="rc-toggle" id="tog-${i}">▾</div></div><div class="rc-detail" id="det-${i}"><div class="rc-detail-inner">${genDetail(r,saju)}</div></div>`;
+      listEl.appendChild(div);
+    }else{
+      const lk=document.createElement('div');lk.className='rc-locked';
+      lk.innerHTML=`<div class="rc-locked-inner"><div class="rc-locked-rank"><div class="rc-locked-rn">${i+1}</div><div class="rc-locked-rl">위</div></div><div class="rc-locked-body"><div class="rc-locked-txt">🔒 ${i+1}순위 명당<br>상세 분석 잠금 상태예요</div><button class="rc-locked-btn" onclick="document.querySelector('.pay-card').scrollIntoView({behavior:'smooth'})">해제하기</button></div></div>`;
+      listEl.appendChild(lk);
+    }
+  });
+  const adviceMap={
+    뜨거움:`<div class="advice-section"><div class="advice-section-ttl">지금 당신의 상태</div><div class="advice-section-body">사주 온도가 <strong>${saju.tempC}℃</strong>예요. 열정과 추진력이 최고조인 상태이지만, 이 열기가 방향 없이 계속 연소되면 번아웃이 와요. "멀쩡하다가 갑자기 다 하기 싫어지는" 경험을 해봤다면 이 패턴이에요.</div></div><div class="advice-section" style="margin-top:14px"><div class="advice-section-ttl">왜 ${t1.name}인가</div><div class="advice-section-body">${t1.name}의 <strong>${wl} 기운</strong>이 당신의 열기를 없애는 게 아니라 제대로 쓰도록 방향을 잡아줘요. 같은 열이라도 집중되면 강철도 녹여요.</div></div><div class="advice-section" style="margin-top:14px"><div class="advice-section-ttl">실생활 개운법</div><div class="advice-section-body"><div class="advice-gaeun"><div class="advice-gaeun-ttl">🌊 수(Water) 기운 채우기 — 과열된 화(Fire)를 식혀 판단력을 회복해요</div><div class="advice-gaeun-row">💧 매일 아침 물 2잔 마시기 — 수(Water) 기운을 몸속부터 채워요</div><div class="advice-gaeun-row">🚶 한강·호수변 30분 산책 — 수(Water) 에너지를 직접 흡수해요</div><div class="advice-gaeun-row">🔵 파란색 계열 물건 활용 — 책상 위 파란 머그잔 하나만 있어도 달라요</div></div><div class="advice-gaeun" style="margin-top:8px"><div class="advice-gaeun-ttl">⏸️ 속도 줄이기 — 과열 상태의 결정은 후회 확률이 높아요</div><div class="advice-gaeun-row">📋 중요한 결정 전 하루 자고 결정하기</div><div class="advice-gaeun-row">📓 일주일에 한 번 멈추고 돌아보는 시간 만들기</div></div><div class="advice-gaeun" style="margin-top:8px"><div class="advice-gaeun-ttl">🏠 공간 개운 — 공간이 내부 온도를 지속적으로 조절해요</div><div class="advice-gaeun-row">🪴 집에 수경식물 두기 — 수(Water) 기운을 공간에 채워요</div><div class="advice-gaeun-row">🌡️ 실내 온도 약간 낮게 유지 — 판단력이 올라가요</div></div></div></div><div class="advice-section" style="margin-top:14px"><div class="advice-section-ttl">지금 당장 할 것</div><div class="advice-section-body">선택지를 줄이세요. 지금 진행 중인 것 중 가장 중요한 하나만 남기세요. <strong>${t1.name}에서 그 집중의 루틴을 시작해보세요.</strong> 🔥</div></div>`,
+    차가움:`<div class="advice-section"><div class="advice-section-ttl">지금 당신의 상태</div><div class="advice-section-body">사주 온도가 <strong>${saju.tempC}℃</strong>예요. 깊이와 인내가 있는 기운이에요. "하고 싶은 건 있는데 몸이 안 움직여지는", "준비가 더 필요한 것 같아서 미루는" 패턴이 있다면 이 기운의 신호예요. 준비는 충분히 됐어요.</div></div><div class="advice-section" style="margin-top:14px"><div class="advice-section-ttl">왜 ${t1.name}인가</div><div class="advice-section-body">${t1.name}의 활기 있는 에너지가 고인 기운에 물꼬를 터줘요. <strong>차가운 기운의 사람이 움직이기 시작하면 추진력은 누구보다 강해요.</strong></div></div><div class="advice-section" style="margin-top:14px"><div class="advice-section-ttl">실생활 개운법</div><div class="advice-section-body"><div class="advice-gaeun"><div class="advice-gaeun-ttl">🚶 움직임 시작 — 신체 움직임이 막혀있던 기운을 흐르게 해요</div><div class="advice-gaeun-row">🌅 아침 10분 산책 — 그냥 나가는 것 자체가 개운의 시작이에요</div><div class="advice-gaeun-row">🏊 수영 — 수(Water) 기운의 사람은 물 운동이 특히 효과적이에요</div></div><div class="advice-gaeun" style="margin-top:8px"><div class="advice-gaeun-ttl">🔴 따뜻한 색과 온기 — 화(Fire) 기운을 보충해서 고인 수(Water)를 녹여요</div><div class="advice-gaeun-row">☕ 따뜻한 음료를 천천히 마시기</div><div class="advice-gaeun-row">🕯️ 집에 따뜻한 조명 또는 캔들 두기</div><div class="advice-gaeun-row">🧡 붉은색·주황색 소품 활용</div></div><div class="advice-gaeun" style="margin-top:8px"><div class="advice-gaeun-ttl">👥 사람과 연결 — 차가운 기운은 고립에서 더 굳어요</div><div class="advice-gaeun-row">📅 주 1회 이상 밖에서 사람 만나기 — 카페 하나라도 충분해요</div><div class="advice-gaeun-row">🏘️ 활기 있는 동네로 이사 검토</div></div></div></div><div class="advice-section" style="margin-top:14px"><div class="advice-section-ttl">지금 당장 할 것</div><div class="advice-section-body">완벽하게 준비됐다는 느낌은 영원히 안 와요. 오늘, 딱 하나만 실행하세요. <strong>${t1.name}이 그 첫 번째 불씨가 될 수 있어요.</strong> 🔥</div></div>`,
+    중간:`<div class="advice-section"><div class="advice-section-ttl">지금 당신의 상태</div><div class="advice-section-body">사주 온도가 <strong>${saju.tempC}℃</strong>로 균형 잡혀있어요. "뭐든 할 수 있는 것 같은데 뭘 해야 할지 모르겠다"는 고민을 한 적 있다면, 이 균형이 방향 설정을 어렵게 만들고 있는 거예요.</div></div><div class="advice-section" style="margin-top:14px"><div class="advice-section-ttl">왜 ${t1.name}인가</div><div class="advice-section-body">${t1.name}은 당신이 선택한 방향에 집중할 수 있는 환경을 만들어줘요. <strong>균형은 도약의 발판이에요 — 다만 발을 딛는 순간이 필요해요.</strong></div></div><div class="advice-section" style="margin-top:14px"><div class="advice-section-ttl">실생활 개운법</div><div class="advice-section-body"><div class="advice-gaeun"><div class="advice-gaeun-ttl">🎯 방향 설정 — 균형 잡힌 기운은 방향이 생기는 순간 폭발적으로 성장해요</div><div class="advice-gaeun-row">📝 '1년 후 내 모습' 종이에 써보기 — 쓰는 행위 자체가 기운을 응집시켜요</div><div class="advice-gaeun-row">⏱️ 지금 하는 일 중 하나를 끝내기 — 완성의 에너지가 다음 단계를 열어요</div></div><div class="advice-gaeun" style="margin-top:8px"><div class="advice-gaeun-ttl">🌱 목(Wood) 기운 보충 — 방향과 성장의 기운이에요</div><div class="advice-gaeun-row">🪴 집에 식물 키우기 — 매일 성장하는 걸 보면 나도 방향이 생겨요</div><div class="advice-gaeun-row">🌲 주 1회 공원·산 산책</div><div class="advice-gaeun-row">🟢 초록색 소품 책상 위에 두기</div></div></div></div><div class="advice-section" style="margin-top:14px"><div class="advice-section-ttl">지금 당장 할 것</div><div class="advice-section-body">오늘 결정 하나를 내리세요. 크지 않아도 돼요. 결정 자체가 에너지를 방향으로 응집시켜요. <strong>${t1.name}에서 그 방향의 첫 루틴을 시작해보세요.</strong> 🧭</div></div>`,
+  };
+  document.getElementById('adviceBody').innerHTML=adviceMap[cat]||adviceMap['중간'];
+  const pm={뜨거움:`4·5순위에 <strong>진짜 냉각수 맛집</strong>이 있어요. 990원으로 확인해보세요.`,차가움:`당신 해동에 딱 맞는 동네가 잠긴 곳에 있어요. <strong>990원으로 확인해보세요.</strong>`,중간:`4·5순위 + 10년 타이밍까지 봐야 <strong>방향이 잡혀요</strong>. 990원으로 확인해보세요.`};
+  document.getElementById('payTxt').innerHTML=pm[cat]||pm['중간'];
+  show('s3');
+}
+</script>
+</body>
+</html>
